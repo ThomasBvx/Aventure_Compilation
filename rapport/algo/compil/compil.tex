@@ -1,0 +1,435 @@
+\chapter{Partie compilation}
+
+\subsection{Grammaire du language}
+
+\textbf{La grammaire :} \\
+\verb"<configuration>      : := <affectation>+" \\
+\verb"<affectation>         : := <identifiant> <EGAL> <appelFonction>" \\
+\verb"<appelFonction>       : := <nom_fonction> <listeParametre>" \\
+\verb"<listeParametre>      : := <PARAG> <parametre> (, <parametre>)* <PARAD>" \\
+\verb"<parametre>           : := <identifiant> | <constante> | <appelFonction>" \\
+\verb"<constante>           : := <ETAT> | guillemet <chaine_de_caractere> guillemet" \\
+\verb"                              | <nombre>" \\
+\verb"<nombre>              : := (<chiffre>)+ "\\
+\verb"<identifiant>         : := <chaine_de_caractere> "\\
+\verb"<chaine_de_caractere> : := (caracteres_alpha_numerique) +" \\
+
+\subsection{Détermination des Tokens}
+
+\textbf{Les Tokens :} \\
+\verb"<ETAT>                : := 'SUCCES'|'ECHEC'|'ENCOURS' "\\
+\verb"<CHIFFRE>             : := ['0'-'9']" \\
+\verb"<NOM_FONCTION>        : := 'monde'|'piece'|'serrure'|'porte'|'cle'|'humain' " \\
+\verb"                              |'cdf_vivant_dans_piece'|'cdf_vivant_possede'"\\
+\verb"                              |'cdf_conjonction'" \\
+\verb"<LETTRE>              : := ['a'-'z','A'-'Z'] "\\
+\verb"<QUOTE>               : := "'\textbackslash "' \\
+\verb"<VIRGULE>             : := ',' "\\
+\verb"<PARAG>               : := '(' "\\
+\verb"<PARAD>               : := ')' "\\
+\verb"<EGAL>                : := '=' "\\
+\verb"<CARACTERE>           : := ['a'-'z','A'-'Z','!','#','&','/',':',';', '<','>','?',"\\
+\verb"                              '@','^','`','{','|','}','~']> "\\
+\verb"<ID>                  : := (<LETTRE>)+ (<LETTRE> | <CHIFFRE> | '_') *" \\
+\verb"<CHAINE>              : := <QUOTE> (<CARACTERE> | <CHIFFRE>)+ <QUOTE>" \\
+
+
+
+\subsection{Rédaction du fichier .jj}
+Nous avons donc implémenté la grammaire précédemment définie en la couplant aux tokens ci-dessus. Le fichier .jj contient les tokens SKIP suivant : " ", "\textbackslash n", "\textbackslash t", "\textbackslash r", "\textbackslash f" afin d'ignorer tout les espaces et les retours à la ligne dans le fichier de configuration. Nous avons défini la classe \texttt{AnalyseurSyntaxique} contenant un attribut identifiants de type \texttt{List<String>} afin de stocker les identifiants. Cela permet de répondre à la contrainte de l'énoncé disant que tout les identifiants doivent être déclarés avant d'être utilisés.\\\\
+AnalyseurSyntaxique.jj contient ensuite les fonctions suivantes \texttt{configuration()}, \texttt{affectation()}, \texttt{appelFonction()}, \texttt{listeParametre()}, \texttt{parametre()}, \texttt{constante()}, \texttt{identifiant()}, \texttt{chaine\_de\_caractere()} et \texttt{nombre()}. La fonction \texttt{identifiant()} ajoute l'identifiant parsé dans l'attribut identifiant de la classe \texttt{AnalyseurSyntaxique} et \texttt{parametre()} renvoie l'identifiant parsé seulement si celui-ci est présent dans la liste de l'attribut identifiant.
+\subsection{Création de l'arbre syntaxique abstrait}
+Les fonctions expliquées juste avant renvoient des objets de classe que nous avons créé afin de permettre un parcours de l'arbre syntaxique efficace dans la prochaine partie. Voici les classes créées, présentes dans arbreSyntaxiqueAbstrait : \texttt{Configuration} contentant une liste d'Affectation, \texttt{Affectation} contenant un identifiant et un AppelFonction, \texttt{AppelFonction} contenant un nom de fonction et une liste de Parametre, \texttt{Parametre} contenant soit un identifiant, une Constante ou un appelFonction et \texttt{Constante} contenant soit une chaîne de caractères, un \texttt{EtatDuJeu} ou un nombre. Ces classes possèdent toutes des getter afin de récupérer leurs attributs que nous venons de décrire.
+
+\subsection{Création de l'analyseur sémantique}
+Nous avons vu dans le cours de compilation qu'un compilateur bien construit est censé avoir comme 2 dernières phases l'analyse sémantique et la phase de traitement. Ici par manque de temps nous avons combiné ces deux phases en une seule classe nomée LecteurCompil. Elle utilise les exceptions \texttt{IdentifiantInconnuException}, \texttt{MauvaisTypeException}, \texttt{MondeInexistantException} et \texttt{NombreParametreIncorrectException}, héritant toutes de \texttt{ExceptionCompilation}.\\
+La classe LecteurCompil utilise l'interface Visiteur-Visitable que nous expliciterons juste après. Ses attributs sont : un objet de type \texttt{Configuration} représentant l'arbre syntaxique à explorer, un objet de type \texttt{Monde} et un objet de type \texttt{List<ConditionDeFin>} afin de pouvoir stocker les informations de l'arbre syntaxique.\\\\
+Nous avons fait le choix d'implémenter une analyse généraliste au niveau de l'appel récursifs de fonction ; dans les exemples du fichier de configuration, un des paramètres est lui-même une fonction : \texttt{serrure(m1)}. Nous avons fait en sorte que n'importe quelle fonction puisse être un paramètre et aussi qu'un paramètre puisse être un appel de fonction d'un appel de fonction d'un appel de fonction, etc.\\
+Afin de mener cela a bien notre classe LecteurCompil possède 4 attributs supplémentaires nécessaires pour le traitement : une \texttt{Hashmap<String, Object>} contenant en clé les noms de variables et en valeur les objets associés, deux \texttt{Stack<String>} contenant les identifiants de l'affectation en cours de traitement et ses noms de fonction et un \texttt{Stack<List<Parametre>{}>} contenant les listes de paramètres de l'affectation en cours de traitement. Ici l'utilisation de piles nous permet donc d'avoir une affectation contenant possiblement une infinité d'appels de fonctions récursifs dans ses paramètres.\\
+Par exemple lorsque cette affectation est traitée voici le déroulement de son traitement :\\ 
+\texttt{cle1 = cle(porte1, piece(monde("iti"), "bureau"))}\\
+Étape 1 : \\
+\begin{tabular}{c c c c}
+\begin{tabular}{|c|}
+\hline
+\textbf{Identifiants} \\
+\hline
+\hline
+cle1 \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Noms de fonction} \\
+\hline
+\hline
+cle \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Listes de paramètres} \\
+\hline
+\hline
+[ ] \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Variables} \\
+\hline
+\hline
+ \{\}\\
+\hline
+\end{tabular}
+
+\end{tabular}
+
+Étape 2 : \\
+\begin{tabular}{c c c c}
+\begin{tabular}{|c|}
+\hline
+\textbf{Identifiants} \\
+\hline
+\hline
+null \\
+\hline
+cle1 \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Noms de fonction} \\
+\hline
+\hline
+piece \\
+\hline
+cle \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Listes de paramètres} \\
+\hline
+\hline
+[ ] \\
+\hline
+[porte1] \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Variables} \\
+\hline
+\hline
+ \{\}\\
+\hline
+\end{tabular}
+
+\end{tabular}
+
+Étape 3 : \\
+\begin{tabular}{c c c c}
+\begin{tabular}{|c|}
+\hline
+\textbf{Identifiants} \\
+\hline
+\hline
+null \\
+\hline
+null \\
+\hline
+cle1 \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Noms de fonction} \\
+\hline
+\hline
+monde \\
+\hline
+piece \\
+\hline
+cle \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Listes de paramètres} \\
+\hline
+\hline
+[ ] \\
+\hline
+[ ] \\
+\hline
+[porte1] \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Variables} \\
+\hline
+\hline
+ \{\}\\
+\hline
+\end{tabular}
+
+\end{tabular}
+
+Étape 4 : \\
+\begin{tabular}{c c c c}
+\begin{tabular}{|c|}
+\hline
+\textbf{Identifiants} \\
+\hline
+\hline
+null \\
+\hline
+null \\
+\hline
+cle1 \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Noms de fonction} \\
+\hline
+\hline
+monde \\
+\hline
+piece \\
+\hline
+cle \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Listes de paramètres} \\
+\hline
+\hline
+["iti"] \\
+\hline
+[ ] \\
+\hline
+[porte1] \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Variables} \\
+\hline
+\hline
+ \{\}\\
+\hline
+\end{tabular}
+
+\end{tabular}
+
+Étape 5 : \\
+\begin{tabular}{c c c c}
+\begin{tabular}{|c|}
+\hline
+\textbf{Identifiants} \\
+\hline
+\hline
+null \\
+\hline
+cle1 \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Noms de fonction} \\
+\hline
+\hline
+piece \\
+\hline
+cle \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Listes de paramètres} \\
+\hline
+\hline
+[iti] \\
+\hline
+[porte1] \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Variables} \\
+\hline
+\hline
+ \{iti : monde("iti")\}\\
+\hline
+\end{tabular}
+
+\end{tabular}\\\\
+Note : lorsqu'une fonction anonyme est invoquée, son identifiant est crée comme étant son nom. Nous sommes sûrs de son unicité car nous avons préalablement crée NomDentiteDejaUtiliseException.\\\\
+Étape 6 : \\
+\begin{tabular}{c c c c}
+\begin{tabular}{|c|}
+\hline
+\textbf{Identifiants} \\
+\hline
+\hline
+null \\
+\hline
+cle1 \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Noms de fonction} \\
+\hline
+\hline
+piece \\
+\hline
+cle \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Listes de paramètres} \\
+\hline
+\hline
+[iti, "bureau"] \\
+\hline
+[porte1] \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Variables} \\
+\hline
+\hline
+ \{iti : monde("iti")\}\\
+\hline
+\end{tabular}
+
+\end{tabular}\\
+
+
+Étape 7 : \\
+\begin{tabular}{c c c c}
+\begin{tabular}{|c|}
+\hline
+\textbf{Identifiants} \\
+\hline
+\hline
+cle1 \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Noms de fonction} \\
+\hline
+\hline
+cle \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Listes de paramètres} \\
+\hline
+\hline
+[porte1, bureau] \\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Variables} \\
+\hline
+\hline
+ \{iti : monde("iti"),\\
+ bureau : piece(iti, "bureau")\}\\
+\hline
+\end{tabular}
+
+\end{tabular}\\
+
+Étape 8 : \\
+\begin{tabular}{c c c c}
+\begin{tabular}{|c|}
+\hline
+\textbf{Identifiants} \\
+\hline
+\hline
+\\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Noms de fonction} \\
+\hline
+\hline
+\\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Listes de paramètres} \\
+\hline
+\hline
+\\
+\hline
+\end{tabular}
+
+\begin{tabular}{|c|}
+\hline
+\textbf{Variables} \\
+\hline
+\hline
+ \{iti : monde("iti"),\\
+ bureau : piece(iti, "bureau"),\\
+ cle1 : cle(porte1, bureau)\}\\
+\hline
+\end{tabular}
+
+\end{tabular}\\
+
+En réalité cette affectation ne fonctionne pas car porte1 a besoin d'un monde déjà existant et on en recrée un dans piece, mais vous pourrez trouver un exemple complet et fonctionnel dans le fichier fichier\_rec.txt :\\
+\texttt{m1 = monde("LeMondeImpitoyabledITI")}\\
+\texttt{cle1 = cle(porte(m1, "Porte1", piece(m1, "BureauDesNicolas"), piece(m1, "Couloir"), serrure(m1)), piece(m1, "BureauDeClement"))}
+
+\subsection{Implémentation du patron Visiteur-Visitable}
+Pour implémenter ce patron de conception nous avons créé 2 interfaces Visiteur et Visitable. Comme vu dans le cours l'interface Visiteur utilise l'introspection afin d'invoquer la bonne méthode visiter en fonction du type  du visitable, tout en évitant de créer une fonction \texttt{visiter} pour chaque type.\\
+Pour l'interface Visitable nous avons simplement créé la méthode \texttt{accepter} qui appelle la méthode \texttt{visiter} du Visiteur passé en paramètre.\\
+La partie importante de l'implémentation de ce patron de conception se trouve dans la classe LecteurCompil où nous avons créé une fonction \texttt{visiter} pour chaque objet de classe parmi \texttt{Configuration}, \texttt{Affectation}, \texttt{AppelFonction}, \texttt{Parametre} et \texttt{Constante}. Par exemple la méthode \texttt{public void visiter(AppelFonction appelFonction)} ajoute à la pile \texttt{currentNFs} le nom de la fonction courante, ajoute à la pile \texttt{currentParamsLists} une liste vide puis visite chacun des \texttt{Parametre} de l'objet de type \texttt{AppelFonction} passé en paramètre : \\
+\begin{lstlisting}[language=java, caption={Exemple de fonction visiter}]
+public void visiter(AppelFonction appelFonction) throws Throwable{
+	this.currentNFs.push(appelFonction.getNomFonction());
+	this.currentParamLists.push(new ArrayList<Parametre>());
+	for(Parametre p : appelFonction.getParams()){
+		p.accepter(this);
+	}
+}
+\end{lstlisting}
+Vous pourrez retrouver l'ensemble des méthodes \texttt{visiter} dans le fichier LecteurCompil.java\\
+

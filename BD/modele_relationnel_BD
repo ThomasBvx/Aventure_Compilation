@@ -1,0 +1,15 @@
+porte(*nom*, etat, Monde_nom)
+
+monde(*nom*)
+
+piece(*nom*, monde_nom)
+
+piedDeBiche(*nom*, estDeplacable)
+
+joueurHumain(*nom*, ptsDeVie, ptsDeForce, Monde_nom, Piece_nom)
+
+contient(*PiedDeBiche_nom, Piece_nom*)
+
+possede_porte_piece(*Porte_nom, Piece_nom*)
+
+possede_joueurHumain_piedDeBiche(*JoueurHumain_nom, PiedDeBiche_nom*)

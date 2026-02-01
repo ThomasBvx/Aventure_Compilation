@@ -1,0 +1,16 @@
+analyse lexicale : passer de "position:=initiale+vitesse*60" a
+<id,"position"><aff,><id,"initiale"><add,><id,"vitesse"><mul,><nb,60>
+
+est_un_mot_du_langage analyse lexicale p11
+analyseur_lexical analyse lexicale p19
+
+analyse syntaxique : passer de <id,"position">
+<aff,>
+<id,"initiale">
+<add,>
+<id,"vitesse">
+<mul,>
+<nb,60> a 
+arbre syntaxique abstrait (analyse syntaxique 2)
+
+

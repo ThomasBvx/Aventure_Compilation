@@ -1,0 +1,10 @@
+<affectation> : := <identifiant> = <fonction>
+<fonction> : := <nom fonction> <ensemble parametre>
+<ensemble parametre> : := '(' <parametre> (, <parametre>)* ')'
+<parametre> : := <identifiant> | <constante> | <fonction>
+<constante> : := SUCCES | ECHEC | ENCOURS | '"' <chaine de caracteres> '"' | <nombre>
+<identifiant> : := <chaine de caracteres>
+<chaine de caracteres> : := caracteres alpha numerique
+<nombre> : := (<chiffre>)+
+<chiffre> : := 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+<nom fonction> : := monde | piece | serrure | porte | cle | monstre | humain | cdf_vivant_dans piece | cdf_vivant_possede | cdf_conjonction

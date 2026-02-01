@@ -1,0 +1,17 @@
+Monde MaMaison
+Piece MaChambre
+Piece leSallon
+Piece LeJardin
+Piece Toilette
+Piece Cuisine
+PorteSerrure PorteA MaChambre leSallon
+PorteSerrure PorteB LeJardin leSallon
+Porte PorteC Toilette MaChambre
+Porte PorteD LeJardin Cuisine
+PiedDeBiche Arme
+PiedDeBiche Metal
+JoueurHumain Nizar 11 13 MaChambre
+Deposer Joueur Nizar Metal
+Deposer Piece MaChambre Arme
+ConditionDeFinVivantDansPiece SUCCES Nizar Cuisine
+ConditionDeFinVivantDansPiece ECHEC Nizar Toilette

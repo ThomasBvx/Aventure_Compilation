@@ -1,0 +1,17 @@
+\chapter{Partie design pattern}
+
+\subsection{Le design pattern Singleton}
+
+Nous avons implémentés un design pattern singleton pour le joueur humain car le joueur humain est le seul à jouer dans ce jeu. Ainsi afin de réaliser de pattern, chaque instance de la classe \textbf{JoueurHumain} est créer via la méthode \textbf{getInstance}. Cette méthode crée une instance de \textbf{JoueurHumain} si elle n'existe pas, ou renvoie l'instance existante.  
+\vspace{5mm} \\
+Malheureusement cette implémentation rencontreun problème lorsque nous essayons de charger a nouveau une sauvegarde (car sur l'anciene sauvegarde chargée, le joueur humain existait déjà). C'est pour cela que la méthode \textbf{setNullJoueurHumain} permet de mettre à \textbf{null} la valeur de l'instance actuelle du joueur humain. Cette méthode est utilisée uniquement au moment du chargement d'un fichier de sauvegarde, permetant tout de même l'unicité du joueur humain au sein du monde.   
+
+
+\subsection{Le design pattern Factory}
+
+Nous avons implémentés un design pattern Factory de manière à rendre le projet ré-utilisable dans d'autres contextes. Ici nous avons implémentés un contexte de jeu dans l'espace avec des vaisseaux, galaxies, alien ect... en gise de pièce, monde, monstre. Afin de rendre cela possible, nous avons créer :
+\begin{itemize}
+    \item $\bullet$ \textbf{L'interface Factory}  permettant de définir les méthodes que devront implémenter les Factory.
+    \item $\bullet$ \textbf{ITIAventureFactory} implémentant la Factory, qui permet d'appeller les constructeurs associés à la factory ITIAventure de base du projet. 
+    \item $\bullet$ \textbf{ITISpaceOperaFactory} implémentant la Factory, qui permet d'appeller les constructeurs associés à la factory de l'espace. Ainsi les classes permettant de gérer les objets de l'espace héritent du comportement de base des objets ITIAventure et redéfinissent des méthodes. 
+\end{itemize} 

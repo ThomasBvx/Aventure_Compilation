@@ -1,0 +1,174 @@
+options {
+  LOOKAHEAD = 1;
+  CHOICE_AMBIGUITY_CHECK = 2;
+  OTHER_AMBIGUITY_CHECK = 1;
+  STATIC = false;
+  DEBUG_PARSER = false;
+  DEBUG_LOOKAHEAD = false;
+  DEBUG_TOKEN_MANAGER = false;
+  ERROR_REPORTING = true;
+  JAVA_UNICODE_ESCAPE = false;
+  UNICODE_INPUT = false;
+  IGNORE_CASE = true;
+  USER_TOKEN_MANAGER = false;
+  USER_CHAR_STREAM = false;
+  BUILD_PARSER = true;
+  BUILD_TOKEN_MANAGER = true;
+  SANITY_CHECK = true;
+  FORCE_LA_CHECK = false;
+}
+
+PARSER_BEGIN(AnalyseurSyntaxique)
+package fr.insarouen.iti.prog.compil.compilation.analyseurs;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.Objects;
+import java.lang.String;
+import java.lang.Float;
+import fr.insarouen.iti.prog.compil.compilation.arbreSyntaxiqueAbstrait.Affectation;
+import fr.insarouen.iti.prog.compil.compilation.arbreSyntaxiqueAbstrait.AppelFonction;
+import fr.insarouen.iti.prog.compil.compilation.arbreSyntaxiqueAbstrait.Constante;
+import fr.insarouen.iti.prog.compil.compilation.arbreSyntaxiqueAbstrait.Parametre;
+import fr.insarouen.iti.prog.compil.compilation.arbreSyntaxiqueAbstrait.Configuration;
+
+
+import fr.insarouen.iti.prog.compil.compilation.*;
+
+
+public class AnalyseurSyntaxique {
+    public static List<String> identifiants = new ArrayList<String>();
+}
+
+PARSER_END(AnalyseurSyntaxique)
+
+SKIP : {
+    " "
+    | "\n"
+    | "\t"
+    | "\r"
+    | "\f"
+}
+
+TOKEN : {
+    <NOM_FONCTION:"monde"|"piece"|"serrure"|"porte"|"cle"|"humain"|"cdf_vivant_dans_piece"|"cdf_vivant_possede"|"cdf_conjonction"|"pied_de_biche"|"monstre">
+    | <ETAT:"SUCCES"|"ECHEC"|"ENCOURS">
+    | <NOMBRE:(["0"-"9"])+>
+    | <LETTRE:["a"-"z","A"-"Z"]>
+    | <ID:(<LETTRE>)+ (<LETTRE> | <NOMBRE> | "_")*>
+    | <QUOTE:"\"">
+    | <VIRGULE:",">
+    | <PARAG:"(">
+    | <PARAD:")">
+    | <EGAL:"=">
+    | <CARACTERE:["a"-"z","A"-"Z","!","#","%","&","/",":",";",
+            "<",">","?","@","^","`","{","|","}","~"]>
+    | <CHAINE:<QUOTE> (<CARACTERE> | <NOMBRE> | <ID> | <ETAT> | <PARAG> | <PARAD> | <EGAL> | <VIRGULE> | <NOM_FONCTION>)* <QUOTE>>
+}
+
+Configuration configuration():
+{
+    List<Affectation> lAff = new ArrayList<Affectation>();
+    Affectation aff = null;
+}
+{
+    aff = affectation() {lAff.add(aff);}
+    (aff = affectation() {lAff.add(aff);})*
+    {return new Configuration(lAff);}
+}
+
+Affectation affectation():
+{
+    Token id = null;
+    AppelFonction appelFonction = null;
+}
+{
+    id = identifiant()
+    <EGAL>
+    appelFonction = appelFonction()
+    {return new Affectation(id.image, appelFonction);}
+}
+
+AppelFonction appelFonction():
+{
+    Token ndf = null;
+    List<Parametre> lParam = null;
+}
+{
+    ndf = <NOM_FONCTION>
+    lParam = listeParametre()
+    {return new AppelFonction(ndf.image, lParam);}
+}
+
+List<Parametre> listeParametre():
+{
+    Parametre param = null;
+    List<Parametre> lParams = new ArrayList<Parametre>();
+}
+{
+    <PARAG>
+    param = parametre() {lParams.add(param);}
+    (<VIRGULE> param = parametre() {lParams.add(param);})* 
+    <PARAD>
+    {return lParams;}
+}
+
+Parametre parametre():
+{
+    Object p = null;
+    Token id = null;
+}
+{
+    (
+    p = constante() {return new Parametre((Constante)p);}
+    | p = appelFonction() {return new Parametre((AppelFonction)p);}
+    | id = <ID> 
+    {if(identifiants.contains(id.image))
+        {return new Parametre(id.image);}}
+    )
+}
+
+Constante constante():
+{
+    Object cte = null;
+    Token etat;
+}
+{
+    (
+    etat = <ETAT> {return new Constante(etat.image);}
+    | cte = chaine_de_caractere() {return new Constante((String)cte);}
+    | cte = nombre() {return new Constante((Integer)cte);}
+    )
+
+}
+
+Token identifiant():
+{
+    Token id = null;
+}
+{
+    id = <ID> 
+    {identifiants.add(id.image);
+    return id;}
+}
+
+String chaine_de_caractere():
+{
+    Token t = null;
+}
+{
+    t = <CHAINE>
+    {return t.image.substring(1, t.image.length() - 1);}
+    
+}
+
+Integer nombre():
+{
+    Token t = null;
+}
+{
+    t = <NOMBRE>
+    {return Integer.parseInt(t.image);}
+}

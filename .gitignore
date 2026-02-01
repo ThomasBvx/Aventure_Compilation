@@ -1,0 +1,14 @@
+*.aux
+*.pdf
+*.png
+*.html
+*.log
+*.out
+*.toc
+
+# environnement
+.vscode
+*.~*
+
+# classes java
+*.class

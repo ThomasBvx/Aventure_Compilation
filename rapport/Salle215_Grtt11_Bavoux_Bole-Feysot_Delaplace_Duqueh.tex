@@ -1,0 +1,88 @@
+\documentclass[a4paper, 11pt]{report}
+\usepackage{changepage}
+\usepackage{etoolbox}
+\usepackage{fancyhdr}
+\usepackage{fancyvrb}
+\usepackage[french]{babel}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{pdfpages}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{url}
+\usepackage{verbatim}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{listings}
+
+\begin{document}
+
+% configuration du pied de page
+\pagestyle{fancy}
+\fancyhf{} % efface le style par défaut
+
+\fancyhead{} 
+\renewcommand{\headrulewidth}{0pt} 
+
+% ajout du logo insa (en bas à droite)
+\fancyfoot[R]{\includegraphics[width=1.5cm]{imagesRapport/logoInsaRouen.jpg}} 
+% ajout du numéro de page (en bas au centre)
+\fancyfoot[C]{\thepage}
+
+\setlength{\footskip}{20pt}
+
+% correction du style de page des chapitres pour appliquer correctement le pied de page à chacun
+\makeatletter
+\patchcmd{\chapter}{\thispagestyle{plain}}{\thispagestyle{fancy}}{}{}
+\makeatother
+
+% modifie le package hyperref pour eviter les cadre de couleurs autours des hyperliens 
+\hypersetup{pdfborder=0 0 0}
+
+% page de garde
+\begin{titlepage}
+
+    \centering
+    \includegraphics[scale=0.3]{imagesRapport/logoInsaRouen.jpg}~\\[0.1cm]
+    \textsc{\LARGE Institut National Des Sciences Appliquées}\\[0.1cm]
+    \textsc{\LARGE ROUEN NORMANDIE}\\[0.5cm]
+    \textsc{\Large Rapport de projet}\\[0.5cm]
+    
+    {\huge\bfseries Projet integratif développement orienté objet  \par}
+    \vspace{0.5cm}
+   
+    Étudiants:\\
+    Thomas \textsc{Bavoux}\\
+    Mathis \textsc{Bole Feysot}\\
+    Nizar \textsc{Duqueh}\\
+    Yohann \textsc{Delaplace}\\
+    \vspace{0.5cm}
+    
+    Professeurs référents:\\
+    Mr. \textsc{Condat}\\
+    Mr. \textsc{Delestre}\\
+    Mr. \textsc{Malandain}\\
+    Mr. \textsc{Vercouter}\\
+    Mme. \textsc{Del Mondo}\\
+    \vspace{2cm}
+
+\end{titlepage}
+
+\tableofcontents
+\pagestyle{fancy}
+
+% introdution
+\input{introduction/introduction.tex} 
+
+% Partie algorithmique
+\include{algo/BD/BD.tex}
+\input{algo/compil/compil.tex}
+\include{algo/DP/DP.tex}            
+
+% Conclusion
+\input{conclusion/conclusion.tex} 
+
+
+\end{document}
+

@@ -1,0 +1,46 @@
+CREATE TABLE Monde(
+nom VARCHAR(30) PRIMARY KEY
+);
+
+CREATE TABLE Porte(
+nom VARCHAR(30) PRIMARY KEY,
+etat VARCHAR(30),
+nomMonde VARCHAR(30) REFERENCES Monde(nom) ON DELETE CASCADE
+);
+
+CREATE TABLE Piece(
+nom VARCHAR(30) PRIMARY KEY,
+nomMonde VARCHAR(30) REFERENCES Monde(nom) ON DELETE CASCADE
+);
+
+CREATE TABLE PiedDeBiche(
+nom VARCHAR(30) PRIMARY KEY,
+estDeplacable Boolean 
+);
+
+CREATE TABLE JoueurHumain(
+nom VARCHAR(30) PRIMARY KEY,
+ptsDeVie INTEGER ,
+ptsDeForce INTEGER,
+nomMonde VARCHAR(30) REFERENCES Monde(nom) ON DELETE CASCADE,
+nomPiece VARCHAR(30) REFERENCES Piece(nom) ON DELETE CASCADE
+);
+
+CREATE TABLE Contient(
+nomPiedDeBiche VARCHAR(30) REFERENCES PiedDeBiche(nom) ON DELETE CASCADE,
+nomPiece VARCHAR(30) REFERENCES Piece(nom) ON DELETE CASCADE,
+CONSTRAINT clecontient PRIMARY KEY (nomPiedDeBiche, nomPiece)
+);
+
+CREATE TABLE PossedePortePiece(
+nomPorte VARCHAR(30) REFERENCES Porte(nom) ON DELETE CASCADE,
+nomPiece VARCHAR(30) REFERENCES Piece(nom) ON DELETE CASCADE,
+CONSTRAINT clePoessedePortePiece PRIMARY KEY (nomPorte, nomPiece)
+);
+
+CREATE TABLE PossedeJoueurHumainPiedDeBiche(
+nomJoueurHumain VARCHAR(30) REFERENCES JoueurHumain(nom) ON DELETE CASCADE,
+nomPiedDeBiche VARCHAR(30) REFERENCES PiedDeBiche(nom) ON DELETE CASCADE,
+CONSTRAINT clePossedeJoueurHumainPiedDeBiche PRIMARY KEY (nomJoueurHumain, nomPiedDeBiche)
+
+);

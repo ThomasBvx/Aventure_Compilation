@@ -1,0 +1,45 @@
+\chapter{Partie gestion base de données}
+
+\section{La fonctionnalité de sauvegarde du jeu dans une base de données}
+
+Dans le cadre de ce projet, l’objectif était d’ajouter une fonctionnalité de sauvegarde de l’état du jeu dans une base de données relationnelle. Cette fonctionnalité permet d'enregistrer les données essentielles du monde à un instant donné, en vue d’un rechargement ultérieur.
+
+La base de données repose sur une modélisation issue d’un diagramme Entité-Association fourni, converti en schéma relationnel selon les principes standards de modélisation. Ce passage a permis d’identifier les entités principales (telles que \textit{Monde}, \textit{Pièce}, \textit{Porte}, \textit{PiedDeBiche}, \textit{JoueurHumain}) ainsi que leurs relations (\textit{contient}, \textit{possede\_porte\_piece}, \textit{possede\_joueurHumain\_piedDeBiche}). Chaque relation est modélisée sous forme de table avec clés primaires et étrangères assurant l’intégrité des données.
+
+\begin{itemize}
+    \item \texttt{monde(\underline{nom})}
+    \item \texttt{porte(\underline{nom}, etat, Monde\_nom)}
+    \item \texttt{pièce(\underline{nom}, Monde\_nom)}
+    \item \texttt{piedDeBiche(\underline{nom}, estDeplacable)}
+    \item \texttt{joueurHumain(\underline{nom}, ptsDeVie, ptsDeForce, Monde\_nom, Piece\_nom)}
+    \item \texttt{contient(\underline{PiedDeBiche\_nom}, \underline{Piece\_nom})}
+    \item \texttt{possede\_porte\_piece(\underline{Porte\_nom}, \underline{Piece\_nom})}
+    \item \texttt{possede\_joueurHumain\_piedDeBiche(\underline{JoueurHumain\_nom}, \underline{PiedDeBiche\_nom})}
+\end{itemize}
+
+Une classe spécifique, nommée \texttt{DataSetter}, a été développée pour automatiser le processus de sauvegarde. Elle établit une connexion à la base de données, vide les données précédentes à l’aide de la commande \texttt{TRUNCATE CASCADE} afin d’éviter les doublons et de garantir une sauvegarde propre, puis insère successivement les entités du monde de jeu.
+
+La méthode \texttt{enregistrer()} parcourt ainsi l’ensemble des entités présentes dans le monde :
+\begin{itemize}
+    \item Les pièces et les portes sont insérées en premier, en respectant leurs dépendances avec le monde.
+    \item Les objets manipulables (comme les \textit{PiedDeBiche}) sont enregistrés ensuite.
+    \item Les relations entre les entités sont saisies via les tables associatives, garantissant une reconstitution fidèle du monde.
+    \item Enfin, les données relatives au joueur (position, points de vie, force, objets possédés) sont également persistées.
+\end{itemize}
+
+\section{Chargement d'une sauvegarde du jeu à partir d'une base de données}
+
+\vspace{3\baselineskip}
+
+Afin de finaliser la persistance des données avec une base de données (BD) dans notre projet, il faut que le simulateur soit capable de lire une BD avec le modèle fixé afin d'avoir une partie du jeu avec les informations de la BD.\\
+
+Le modèle de données nous permet de récupérer dans l'ordre suivant : le \textit{monde} puis les entités, à savoir les \textit{pieds-de-biche}, les \textit{pieces}, les \textit{portes} puis le \textit{joueur humain}. L'ordre évoqué est important, il est d'abord primordial de récupérer le monde afin d'y ajouter les entités lors de leur création, ensuite les pieces peuvent contenir des pieds-de-biche, les portes sont associées à deux pièces et le joueur humain peut posséder des pieds-de-biche et se trouve dans une pièce. Il faut donc que les pieds-de-biche soient récupérés et créés avant les pièces et le joueur humain, et de même pour les pièces avec les portes et le joueur humain.\\
+
+Pour ce faire nous avons créé une classe nommée \textit{LecteurSQL}, avec un attribut \textit{connexion} qui permet d'établir la connexion avec la BD SQL et constructeur permettant d'initialiser cet attribut à \textit{null}. Nous avons développé une méthode par classe et une dernière méthode \textit{lecteur} qui établit la connexion avec la base SQL et appelle les autres fonctions.\\
+
+Les méthodes permettant de créer le monde et ses entités suivent le même déroulé global. On commence par créer deux variables de types \textit{PreparedStatement} et \textit{ResultSet} (types de la bibliothèque java.sql) qui vont permettre d'exécuter une requête SQL et d'en récupérer les données résultantes. On itère ensuite sur le \textit{ResultSet} où chaque itération donne une instance du résultat de la requête SQL ce qui correspond à une instance du type d'entité associé à la méthode. Puis pour chaque itération on appelle le constructeur de l'entité avec les données récupérées ce qui ajoute cette instance au monde. Pour les \textit{pièces} et le \textit{joueur humain} la méthode comporte une seconde requête SQL pour récupérer les objets associés.\\
+
+On essaye d'attraper les erreurs potentielles dans chaque méthode afin de garantir la fermeture du \textit{PreparedStatement} de la connexion à la BD à l'aide de la clause \textit{finally}.
+
+Enfin, on a développé dans le main une fonction appelable dans le menu qui permet d'exécuter le chargement des données de la BD. Cette fonction appelle le consructeur de \textit{LecteurSQL}, puis la méthode \textit{lecteur} où le programme va récupérer les données de la BD, ensuite la fonction crée une liste vide correspondant aux conditions de fin car elles ne sont pas stockées, et finalement on appelle le constructeur du simulateur afin de lancer une partie du jeu avec les données que l'on vient de charger.\\
+

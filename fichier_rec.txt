@@ -1,0 +1,2 @@
+m1 = monde("LeMondeImpitoyabledITI")
+cle1 = cle(porte(m1, "Porte1", piece(m1, "BureauDesNicolas"), piece(m1, "Couloir"), serrure(m1)), piece(m1, "BureauDeClement"))
